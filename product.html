@@ -353,22 +353,28 @@
             return;
         }
 
-        if (window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
-            drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
-            return;
-        }
-
+        // 務必先註冊雲端試算表載入完成回呼，確保中控表載入後一定會用最新圖片與資料覆蓋畫面
         window.__onSheetProductsReady = function(sheetMap) {
             if (sheetMap && sheetMap[prodId]) {
                 drawProductToDOM(sheetMap[prodId]);
             }
         };
 
+        if (window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
+            drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
+            if (window.__CATGAZE_SHEET_SYNCED__) return;
+        }
+
         firebase.database().ref('products/' + prodId).once('value').then((snap) => {
+            // 若雲端中控試算表已同步完成，絕對以試算表為準，不讓 Firebase 舊圖覆蓋
+            if (window.__CATGAZE_SHEET_SYNCED__ && window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
+                drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
+                return;
+            }
             const p = snap.val();
-            if (p) {
+            if (p && !(window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
                 drawProductToDOM(p);
-            } else {
+            } else if (!p && !(window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
                 setTimeout(() => {
                     if (window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
                         drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);

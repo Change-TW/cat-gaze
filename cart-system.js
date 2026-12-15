@@ -100,7 +100,7 @@ try {
 const DEFAULT_CATALOG_FALLBACK = {
     'CG-XD001': {
         id: 'CG-XD001', status: '上架', title: '小豆樹 | 療癒羽葉微景觀', price: 1200,
-        image: 'https://cdn01.pinkoi.com/product/2ZJjrS5f/0/1/640x530.jpg',
+        image: 'https://change-tw.github.io/cat-gaze/images/CG-XD001.jpg',
         badge: '療癒新品', categories: ['pet-friendly', 'products-deciduous', 'index', 'new-arrivals'], subCategoryLabel: '耐陰室內',
         template: 'pet', url: 'product.html?id=CG-XD001',
         tagline: '✦ 小豆樹擁有輕盈細緻的羽狀複葉，清晨舒展、夜晚則會像進入夢鄉般輕輕閉合（睡眠運動），是極具生命互動感的案頭療癒系植栽。',
@@ -112,7 +112,7 @@ const DEFAULT_CATALOG_FALLBACK = {
     },
     'CG-WK1108-01': {
         id: 'CG-WK1108-01', status: '上架', title: '圓葉山烏龜 | 招財納福塊根微景觀', price: 980,
-        image: 'https://cdn.store-assets.com/s/739826/f/9100003.png',
+        image: 'https://change-tw.github.io/cat-gaze/images/CG-WK1108-01.jpg',
         badge: '本週熱銷 Top 1', categories: ['products-caudex', 'index', 'new-arrivals'], subCategoryLabel: '塊根植物',
         template: 'bonsai', url: 'product.html?id=CG-WK1108-01',
         tagline: '✦ 貓凝嚴選：渾圓質樸的塊根肚身宛如靈龜，頂端抽出翠綠圓潤如銅錢般的盾形小葉，象徵「富貴守財、福壽綿長」，極度耐旱免常澆水。',
@@ -120,7 +120,7 @@ const DEFAULT_CATALOG_FALLBACK = {
     },
     'CG-WK1108-02': {
         id: 'CG-WK1108-02', status: '上架', title: '青蘋果竹芋 | 北歐銀綠寬葉・100%寵物無毒', price: 980,
-        image: 'http://jardinforestier.com.tw/cdn/shop/files/6__1E1_4_1000x1000_df922290-b45c-459d-83c3-cc70bfbe1025.png?v=1777082008',
+        image: 'https://change-tw.github.io/cat-gaze/images/CG-WK1108-02.jpg',
         badge: '100% 寵物無毒', categories: ['pet-friendly', 'products-deciduous', 'index', 'new-arrivals'], subCategoryLabel: '耐陰室內',
         template: 'pet', url: 'product.html?id=CG-WK1108-02',
         tagline: '✦ 圓潤寬大的扇形葉片交織銀白色羽狀條紋，經 ASPCA 認證對貓狗 100% 無毒安全，極耐室內散射光且能淨化甲醛。',
@@ -132,7 +132,7 @@ const DEFAULT_CATALOG_FALLBACK = {
     },
     'CG-WK1108-03': {
         id: 'CG-WK1108-03', status: '上架', title: '榔榆（錢榆）| 職人露根小品盆景・100%寵物無毒', price: 1380,
-        image: 'https://bs.plantnet.org/image/o/5e2e48898b70d0f1d7d95d2c8b3687bd5a100d0c',
+        image: 'https://change-tw.github.io/cat-gaze/images/CG-WK1108-03.jpg',
         badge: '職人雕塑', categories: ['pet-friendly', 'products-deciduous', 'index', 'new-arrivals'], subCategoryLabel: '陽台喜光',
         template: 'bonsai', url: 'product.html?id=CG-WK1108-03',
         tagline: '✦ 貓凝嚴選：榔榆俗稱「錢榆」，細密翠綠的小葉如層層綠雲，搭配蒼勁曲折的露根老幹，樹性強健且對貓狗完全無毒。',
@@ -140,7 +140,7 @@ const DEFAULT_CATALOG_FALLBACK = {
     },
     'CG-WK1108-04': {
         id: 'CG-WK1108-04', status: '上架', title: '日本竹柏 | 招財平安案頭綠植・100%寵物無毒', price: 680,
-        image: 'https://cdn01.pinkoi.com/product/isuen3Lm/0/3/640x530.jpg',
+        image: 'https://change-tw.github.io/cat-gaze/images/CG-WK1108-04.jpg',
         badge: '招財熱銷', categories: ['products-mini', 'index', 'new-arrivals'], subCategoryLabel: '桌面盆栽',
         template: 'pet', url: 'product.html?id=CG-WK1108-04',
         tagline: '✦ 日本竹柏又稱「日本艾草、發財樹」，象徵節節高升與招財納福，極耐室內散射光且對貓狗溫和無毒。',
@@ -173,6 +173,7 @@ const DEFAULT_CATALOG_FALLBACK = {
     }
 };
 
+window.__CATGAZE_SHEET_SYNCED__ = false;
 window.__CATGAZE_SHEET_PRODUCTS__ = Object.assign({}, DEFAULT_CATALOG_FALLBACK);
 
 function getUserKey() {
@@ -946,6 +947,7 @@ window.__onCatGazeSheetLoaded = function(response) {
         }
     });
 
+    window.__CATGAZE_SHEET_SYNCED__ = true;
     syncLegacyDetailPageFromSheet(window.__CATGAZE_SHEET_PRODUCTS__);
     bindDynamicCategoryFilters();
 
@@ -959,10 +961,12 @@ function loadCloudProductsFromBothSources() {
 
     if (database) {
         database.ref('products').once('value', (snap) => {
+            // 若 Google 試算表已同步完成，不再讓 Firebase 舊資料覆蓋試算表商品圖與資料
+            if (window.__CATGAZE_SHEET_SYNCED__) return;
             const prodsObj = snap.val();
             if (!prodsObj) return;
             Object.values(prodsObj).forEach(p => {
-                if (p && p.id) {
+                if (p && p.id && !window.__CATGAZE_SHEET_PRODUCTS__[p.id]) {
                     window.__CATGAZE_SHEET_PRODUCTS__[p.id] = p;
                 }
                 if (p && Array.isArray(p.categories) && p.categories.includes(pageKey)) {

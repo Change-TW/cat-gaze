@@ -353,37 +353,39 @@
             return;
         }
 
-        // 務必先註冊雲端試算表載入完成回呼，確保中控表載入後一定會用最新圖片與資料覆蓋畫面
+        let renderedFromSheet = false;
+
+        // 務必先註冊雲端試算表載入完成回呼，直接呈現最新圖片與資料，完全不經過舊圖閃爍
         window.__onSheetProductsReady = function(sheetMap) {
             if (sheetMap && sheetMap[prodId]) {
+                renderedFromSheet = true;
                 drawProductToDOM(sheetMap[prodId]);
             }
         };
 
+        // 若試算表已同步完成，或預設清單內已有該品項（已更新為新圖），立即呈現
         if (window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
             drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
             if (window.__CATGAZE_SHEET_SYNCED__) return;
         }
 
-        firebase.database().ref('products/' + prodId).once('value').then((snap) => {
-            // 若雲端中控試算表已同步完成，絕對以試算表為準，不讓 Firebase 舊圖覆蓋
-            if (window.__CATGAZE_SHEET_SYNCED__ && window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
-                drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
+        // 等待試算表優先載入（最多等 2.2 秒），只有試算表沒資料時才使用 Firebase 備援，杜絕舊圖閃現
+        setTimeout(() => {
+            if (renderedFromSheet || (window.__CATGAZE_SHEET_SYNCED__ && window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
                 return;
             }
-            const p = snap.val();
-            if (p && !(window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
-                drawProductToDOM(p);
-            } else if (!p && !(window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
-                setTimeout(() => {
-                    if (window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId]) {
-                        drawProductToDOM(window.__CATGAZE_SHEET_PRODUCTS__[prodId]);
-                    } else {
-                        mount.innerHTML = `<div style="text-align:center; padding:80px 20px;"><h3>此商品尚未上架或已售出 (${prodId})</h3><a href="categories.html" style="color:#7F916A; font-weight:bold;">← 返回各類品項總覽</a></div>`;
-                    }
-                }, 1200);
-            }
-        });
+            firebase.database().ref('products/' + prodId).once('value').then((snap) => {
+                if (renderedFromSheet || (window.__CATGAZE_SHEET_SYNCED__ && window.__CATGAZE_SHEET_PRODUCTS__ && window.__CATGAZE_SHEET_PRODUCTS__[prodId])) {
+                    return;
+                }
+                const p = snap.val();
+                if (p) {
+                    drawProductToDOM(p);
+                } else {
+                    mount.innerHTML = `<div style="text-align:center; padding:80px 20px;"><h3>此商品尚未上架或已售出 (${prodId})</h3><a href="categories.html" style="color:#7F916A; font-weight:bold;">← 返回各類品項總覽</a></div>`;
+                }
+            });
+        }, 2200);
     }
 
     window.addEventListener('DOMContentLoaded', renderProductDetail);

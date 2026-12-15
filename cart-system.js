@@ -2031,12 +2031,12 @@ document.addEventListener('DOMContentLoaded', function() {
     try { purgeAllLegacyStaticCards(); } catch (e) {}
     try { bindDynamicCategoryFilters(); } catch (e) {}
     try { injectQiaoyuManagerWidget(); } catch (e) {}
+    try { loadCloudProductsFromBothSources(); } catch (e) {}
 });
 
 window.addEventListener('load', function() {
     updateCount();
     renderCart();
-    loadCloudProductsFromBothSources();
     injectQiaoyuManagerWidget();
     syncStaticPageQiaoyuAvatars();
     injectAutoSEOSchema();
